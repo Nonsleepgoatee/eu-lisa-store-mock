@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-paper: #f7f5f0;
+  --color-ink: #242522;
+  --color-muted: #77766f;
+  --color-line: #dedbd2;
+  --color-clay: #ad6954;
+  --color-olive: #72745c;
+  --font-sans: "Helvetica Neue", "Noto Sans TC", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Baskerville", "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; }
+::selection { background: #e8d1c5; color: var(--color-ink); }
+
+.eyebrow {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+
+.poster-image {
+  background-position: center;
+  background-size: cover;
+  aspect-ratio: 4 / 5;
+}

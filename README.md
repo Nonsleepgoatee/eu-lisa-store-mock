@@ -24,17 +24,28 @@ A mobile-first storefront and admin-console foundation for a boutique European c
    openssl rand -hex 32
    ```
 
-3. In the Supabase SQL editor, run [`supabase/schema.sql`](supabase/schema.sql).
+3. In the Supabase SQL editor, run [`supabase/schema.sql`](supabase/schema.sql). If the base schema has already been applied, run the new `create_store_order` function block at the end of the file as a migration.
 
 4. Create an administrator in Supabase Auth. Using a trusted server or Supabase admin interface, set that user's **app_metadata** to include `{ "role": "admin" }`. Do not use editable `user_metadata` for authorization. RLS policies use this claim to authorize private data access.
 
-5. Start the development server:
+5. Create an open drop and add products in the Supabase dashboard. Products support fractional increments such as `unit_step = 0.5`; prices are TWD per unit.
+
+6. Start the development server:
 
    ```bash
    npm run dev
    ```
 
    Visit [http://localhost:3000](http://localhost:3000) for the storefront or `/admin/login` for the protected admin area.
+
+## Order flow and security
+
+- The storefront reads only the newest open drop and its available products through the public Supabase client. Visitors do not need an account.
+- `POST /api/orders` accepts the drop, product IDs, quantities, and LINE display name; it never accepts prices or totals. The trusted server calls the `create_store_order` database function using the service-role key. That function checks that the drop is open, revalidates availability and unit steps, reads current prices, computes the total, and inserts the order and item rows atomically.
+- The service-role key bypasses RLS. Keep it server-only and grant access only to narrowly scoped server code. The RPC itself is not executable by anon/authenticated roles.
+- `/order/[orderCode]` shows the order summary and bank wire instructions. Payment-info submission also checks the LINE display name against the order before storing the last five digits and pickup details. Recipient and 7-ELEVEN details are encrypted with AES-256-GCM before database storage.
+- Order codes are designed to be shared with the customer and are not an authentication credential. Add deployment-level rate limiting / abuse monitoring to the order lookup and submission routes before production. Consider a separate high-entropy private order access token if these pages will expose additional sensitive information.
+- Configure `NEXT_PUBLIC_BANK_CODE`, `NEXT_PUBLIC_BANK_ACCOUNT`, and `NEXT_PUBLIC_BANK_ACCOUNT_NAME` to display transfer instructions. Never place secrets in `NEXT_PUBLIC_*` variables.
 
 ## Environment variables
 
@@ -47,15 +58,6 @@ A mobile-first storefront and admin-console foundation for a boutique European c
 | `NEXT_PUBLIC_BANK_CODE` | Bank code displayed to customers | Yes |
 | `NEXT_PUBLIC_BANK_ACCOUNT` | Bank account displayed to customers | Yes |
 | `NEXT_PUBLIC_BANK_ACCOUNT_NAME` | Bank account holder displayed to customers | Yes |
-
-Never import the service-role key or PII encryption helpers into client components. The provided server Supabase client uses the user's authenticated session and anon key; a service-role client should only be added for narrowly scoped trusted server workflows.
-
-## Security notes
-
-- `/admin/*` is guarded by Next.js middleware using Supabase Auth sessions. Database RLS is the final authorization boundary; the admin UI requires an authenticated user, and privileged rows require the `app_metadata.role = "admin"` claim.
-- Public catalog reads are restricted to open drops and available products. Orders and order items have admin-only policies. Customer-facing order creation and lookup should be implemented through validated server endpoints or carefully scoped database functions—never by granting broad anonymous access to orders.
-- `src/lib/crypto.ts` uses AES-256-GCM with a fresh 96-bit nonce for each encrypted value. Stored values have a versioned envelope. Keep a secure backup and rotation plan for `PII_ENCRYPTION_KEY`; changing the key without migration makes existing PII unreadable.
-- The current product cards and hero imagery are editorial mock content. Replace with records from Supabase and your licensed product photography as catalog flows are added.
 
 ## Scripts
 

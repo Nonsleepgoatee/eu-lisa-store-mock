@@ -1,9 +1,48 @@
+import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDenied, requireAdmin } from "@/lib/admin-auth";
-import { NextResponse } from "next/server";
+import { decryptPII } from "@/lib/crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+type OrderRow = {
+  id: string;
+  order_code: string;
+  drop_id: string;
+  line_name: string;
+  total_twd: number;
+  payment_last5: string | null;
+  payment_status: string;
+  fulfillment_status: string;
+  eu_tracking_number: string | null;
+  tw_711_tracking_number: string | null;
+  active_tracking_source: string;
+  status_note: string | null;
+  created_at: string;
+  recipient_name_enc?: string | null;
+  store_711_enc?: string | null;
+};
+type ItemRow = {
+  id: string;
+  order_id: string;
+  product_id: string;
+  quantity: number | string;
+  unit_price_twd: number;
+  item_status: string;
+};
+type ProductRow = { id: string; name: string; unit_label: string };
+
+function decryptValue(value: string) {
+  const decrypted = decryptPII(value);
+  try {
+    const parsed: unknown = JSON.parse(decrypted);
+    if (parsed && typeof parsed === "object" && "name" in parsed && "code_or_address" in parsed) {
+      return `${String(parsed.name)} / ${String(parsed.code_or_address)}`;
+    }
+  } catch { /* Older records may store the store detail as plain encrypted text. */ }
+  return decrypted;
+}
 
 export async function GET(request: Request) {
   const auth = await requireAdmin();
@@ -12,30 +51,48 @@ export async function GET(request: Request) {
   const filter = searchParams.get("status") ?? "all";
   const packing = searchParams.get("packing") === "true";
   const admin = createAdminClient();
+
   try {
-    let query = admin.from("orders").select("id, order_code, drop_id, line_name, total_twd, payment_last5, payment_status, fulfillment_status, eu_tracking_number, tw_711_tracking_number, active_tracking_source, status_note, created_at" + (packing ? ", recipient_name_enc, store_711_enc" : "")).order("created_at", { ascending: false }).limit(250);
+    let query = admin.from("orders")
+      .select("id, order_code, drop_id, line_name, total_twd, payment_last5, payment_status, fulfillment_status, eu_tracking_number, tw_711_tracking_number, active_tracking_source, status_note, created_at" + (packing ? ", recipient_name_enc, store_711_enc" : ""))
+      .order("created_at", { ascending: false })
+      .limit(250);
     if (filter === "gathering") query = query.eq("fulfillment_status", "in_gathering_cart");
     else if (["pending_wire", "last5_submitted", "confirmed", "refund_needed", "refunded"].includes(filter)) query = query.eq("payment_status", filter);
     else if (["in_gathering_cart", "ordered_eu", "in_transit_eu_tw", "arrived_tw", "shipped_711", "out_of_stock"].includes(filter)) query = query.eq("fulfillment_status", filter);
+
     const { data, error } = await query;
     if (error) throw error;
-    const orders = data ?? [];
+    // This project does not yet provide generated Supabase Database types. Keep
+    // query results narrowed at this boundary instead of propagating its generic error type.
+    const orders = (data ?? []) as unknown as OrderRow[];
     const ids = orders.map((order) => order.id);
-    const { data: rows, error: itemsError } = ids.length ? await admin.from("order_items").select("id, order_id, product_id, quantity, unit_price_twd, item_status").in("order_id", ids) : { data: [], error: null };
+    const { data: itemData, error: itemsError } = ids.length
+      ? await admin.from("order_items").select("id, order_id, product_id, quantity, unit_price_twd, item_status").in("order_id", ids)
+      : { data: [], error: null };
     if (itemsError) throw itemsError;
-    const productIds = [...new Set((rows ?? []).map((item) => item.product_id))];
-    const { data: products, error: productsError } = productIds.length ? await admin.from("products").select("id, name, unit_label").in("id", productIds) : { data: [], error: null };
+    const rows = (itemData ?? []) as unknown as ItemRow[];
+    const productIds = [...new Set(rows.map((item) => item.product_id))];
+    const { data: productData, error: productsError } = productIds.length
+      ? await admin.from("products").select("id, name, unit_label").in("id", productIds)
+      : { data: [], error: null };
     if (productsError) throw productsError;
-    const productMap = new Map((products ?? []).map((product) => [product.id, product]));
-    const itemsByOrder = new Map<string, unknown[]>();
-    for (const item of rows ?? []) {
-      const group = itemsByOrder.get(item.order_id) ?? [];
-      group.push({ ...item, quantity: Number(item.quantity), name: productMap.get(item.product_id)?.name ?? "商品", unit_label: productMap.get(item.product_id)?.unit_label ?? "件" });
-      itemsByOrder.set(item.order_id, group);
+    const products = (productData ?? []) as unknown as ProductRow[];
+    const productMap = new Map(products.map((product) => [product.id, product]));
+    const itemsByOrder = new Map<string, Array<Record<string, unknown>>>();
+    for (const item of rows) {
+      const list = itemsByOrder.get(item.order_id) ?? [];
+      list.push({
+        ...item,
+        quantity: Number(item.quantity),
+        name: productMap.get(item.product_id)?.name ?? "商品",
+        unit_label: productMap.get(item.product_id)?.unit_label ?? "件",
+      });
+      itemsByOrder.set(item.order_id, list);
     }
 
     const result = orders.map((order) => {
-      const { recipient_name_enc, store_711_enc, ...safeOrder } = order as typeof order & { recipient_name_enc?: string | null; store_711_enc?: string | null };
+      const { recipient_name_enc, store_711_enc, ...safeOrder } = order;
       let packingData: { recipient_name: string; store_711: string } | undefined;
       if (packing) {
         try {
@@ -43,7 +100,9 @@ export async function GET(request: Request) {
             recipient_name: recipient_name_enc ? decryptValue(recipient_name_enc) : "",
             store_711: store_711_enc ? decryptValue(store_711_enc) : "",
           };
-        } catch { packingData = { recipient_name: "資料無法解密", store_711: "資料無法解密" }; }
+        } catch {
+          packingData = { recipient_name: "資料無法解密", store_711: "資料無法解密" };
+        }
       }
       return { ...safeOrder, items: itemsByOrder.get(order.id) ?? [], ...(packingData ? { packing: packingData } : {}) };
     });
@@ -52,18 +111,6 @@ export async function GET(request: Request) {
     console.error("Admin order list failed:", error);
     return NextResponse.json({ error: "無法載入訂單資料。" }, { status: 503 });
   }
-}
-
-import { decryptPII } from "@/lib/crypto";
-function decryptValue(value: string) {
-  const decrypted = decryptPII(value);
-  try {
-    const parsed: unknown = JSON.parse(decrypted);
-    if (parsed && typeof parsed === "object" && "name" in parsed && "code_or_address" in parsed) {
-      return `${String(parsed.name)} / ${String(parsed.code_or_address)}`;
-    }
-  } catch { /* Prior confirmation format stores the store string directly. */ }
-  return decrypted;
 }
 
 export async function PATCH(request: Request) {
@@ -87,7 +134,8 @@ export async function PATCH(request: Request) {
     } else if (action === "refund_needed") {
       const { error } = await admin.from("order_items").update({ item_status: "out_of_stock" }).eq("order_id", orderId);
       if (error) return NextResponse.json({ error: "標記整筆訂單缺貨失敗。" }, { status: 500 });
-      await admin.from("orders").update({ fulfillment_status: "out_of_stock" }).eq("id", orderId);
+      const { error: orderError } = await admin.from("orders").update({ fulfillment_status: "out_of_stock" }).eq("id", orderId);
+      if (orderError) return NextResponse.json({ error: "更新整筆訂單缺貨狀態失敗。" }, { status: 500 });
     }
     const { error } = await admin.from("orders").update({ payment_status: action }).eq("id", orderId);
     if (error) return NextResponse.json({ error: "更新退款狀態失敗。" }, { status: 500 });

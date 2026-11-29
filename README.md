@@ -24,7 +24,7 @@ A mobile-first storefront and admin-console foundation for a boutique European c
    openssl rand -hex 32
    ```
 
-3. In the Supabase SQL editor, run [`supabase/schema.sql`](supabase/schema.sql). If the base schema has already been applied, run the new `create_store_order` function block at the end of the file as a migration.
+3. In the Supabase SQL editor, run [`supabase/schema.sql`](supabase/schema.sql). If the base schema has already been applied, run the schema additions for `create_store_order` from the last deployment as a migration. No additional table changes are required for order confirmation or status lookup.
 
 4. Create an administrator in Supabase Auth. Using a trusted server or Supabase admin interface, set that user's **app_metadata** to include `{ "role": "admin" }`. Do not use editable `user_metadata` for authorization. RLS policies use this claim to authorize private data access.
 
@@ -36,15 +36,15 @@ A mobile-first storefront and admin-console foundation for a boutique European c
    npm run dev
    ```
 
-   Visit [http://localhost:3000](http://localhost:3000) for the storefront or `/admin/login` for the protected admin area.
+   Visit [http://localhost:3000](http://localhost:3000) for the storefront, `/track` to look up an order, or `/admin/login` for the protected admin area.
 
-## Order flow and security
+## Customer order flow and privacy
 
-- The storefront reads only the newest open drop and its available products through the public Supabase client. Visitors do not need an account.
-- `POST /api/orders` accepts the drop, product IDs, quantities, and LINE display name; it never accepts prices or totals. The trusted server calls the `create_store_order` database function using the service-role key. That function checks that the drop is open, revalidates availability and unit steps, reads current prices, computes the total, and inserts the order and item rows atomically.
-- The service-role key bypasses RLS. Keep it server-only and grant access only to narrowly scoped server code. The RPC itself is not executable by anon/authenticated roles.
-- `/order/[orderCode]` shows the order summary and bank wire instructions. Payment-info submission also checks the LINE display name against the order before storing the last five digits and pickup details. Recipient and 7-ELEVEN details are encrypted with AES-256-GCM before database storage.
-- Order codes are designed to be shared with the customer and are not an authentication credential. Add deployment-level rate limiting / abuse monitoring to the order lookup and submission routes before production. Consider a separate high-entropy private order access token if these pages will expose additional sensitive information.
+- The storefront reads only the newest open drop and its available products. Visitors do not need an account.
+- `POST /api/orders` accepts the drop, product IDs, quantities, and LINE display name; it never accepts prices or totals. The trusted database function revalidates availability and unit steps, reads current prices, computes the total, and inserts the order and item rows atomically.
+- `/order/[orderCode]` shows the order number, item summary, and bank transfer instructions. `POST /api/orders/[orderCode]/confirm` accepts `payment_last5`, `recipient_name`, and `store_711`; last five digits are validated server-side and pickup data is encrypted with AES-256-GCM before storage.
+- `/track` uses `GET /api/orders/[orderCode]` to show status, items, availability, progress, permitted tracking number, and store status note. The public API uses an explicit database column allow-list: it never selects or returns `recipient_name_enc` or `store_711_enc` (nor decrypts them). Responses are non-cacheable.
+- The order code is a customer-facing lookup identifier, not a high-entropy authentication credential. Avoid placing additional sensitive data in the public status response. For production, add deployment-level rate limiting / abuse monitoring, and consider adding a separate high-entropy order access token if stronger lookup privacy is needed.
 - Configure `NEXT_PUBLIC_BANK_CODE`, `NEXT_PUBLIC_BANK_ACCOUNT`, and `NEXT_PUBLIC_BANK_ACCOUNT_NAME` to display transfer instructions. Never place secrets in `NEXT_PUBLIC_*` variables.
 
 ## Environment variables

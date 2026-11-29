@@ -11,7 +11,7 @@ export function SiteHeader() {
         <nav aria-label="主要導覽" className="flex items-center gap-5 text-[11px] tracking-[.08em] sm:gap-9 sm:text-xs">
           <Link className="transition hover:text-clay" href="/#collection">本期選品</Link>
           <Link className="hidden transition hover:text-clay sm:block" href="/about">關於 LISA</Link>
-          <Link className="border border-ink px-3 py-2 transition hover:bg-ink hover:text-paper sm:px-4" href="/orders">查詢訂單</Link>
+          <Link className="border border-ink px-3 py-2 transition hover:bg-ink hover:text-paper sm:px-4" href="/track">查詢訂單</Link>
         </nav>
       </div>
     </header>

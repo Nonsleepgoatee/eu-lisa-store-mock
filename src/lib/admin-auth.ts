@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import type { NextResponse } from "next/server";
 
 /** Validate the active Supabase session and its trusted app_metadata admin claim. */
 export async function requireAdmin() {
@@ -14,6 +15,8 @@ export async function requireAdmin() {
   return { user } as const;
 }
 
-export function isDenied(result: Awaited<ReturnType<typeof requireAdmin>>): result is { response: Response } {
-  return "response" in result;
+export function isDenied(
+  result: Awaited<ReturnType<typeof requireAdmin>>
+): result is Extract<Awaited<ReturnType<typeof requireAdmin>>, { response: unknown }> {
+  return "response" in result && result.response !== undefined;
 }

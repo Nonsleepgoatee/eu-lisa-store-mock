@@ -1,8 +1,3 @@
-## Admin dashboard setup
-
-- Admin routes require a verified Supabase Auth session with `app_metadata.role = "admin"`. Assign this claim only through a trusted Supabase admin workflow; do not use user-editable metadata. Non-admin users are redirected to `/admin/unauthorized`, and every `/api/admin/*` endpoint independently verifies the same claim before it creates a service-role client.
-- Admin pages: `/admin` dashboard summaries, `/admin/drops` catalog management, `/admin/gathering` batch EU purchasing, and `/admin/orders` payment reconciliation and packing.
-- Run [`supabase/admin-storage.sql`](supabase/admin-storage.sql) once to create the public `product-posters` bucket. Public read is enabled for catalog images; browser uploads are not permitted. Product image upload is validated and performed server-side after admin authentication.
-- The gathering action only transitions selected orders still in `in_gathering_cart` to `ordered_eu`; it does not delete orders or items. Optional EU tracking info is applied to those transitioned rows.
-- In Orders, select **解密包貨資料** to request a server-authenticated packing view. Only that mode selects and decrypts encrypted pickup columns; public customer endpoints never return those values.
-
+- Local-stock clearance is available at `/clearance` (header tab **現貨出清**). After applying `supabase/migrations/20261130_local-stock-clearance.sql`, four sample products are seeded into an open local-stock drop. Change or remove the test products before production. Local orders start at `arrived_tw`, skip the European gathering queue, and still use 7-ELEVEN delivery.
+- The same migration adds `drops.fulfillment_mode` (`europe` or `local`) and updates the transactional order RPC. Run it against existing projects before deploying this storefront version.
+- Customer pickup form links to Taiwan 7-ELEVEN's official i地圖 at https://emap.pcsc.com.tw/. Customers can search there by address, postal code, or store name, then paste the selected branch name/store number into the checkout form. The locator is an external system; this app does not scrape or claim a direct dropdown/API integration with it.

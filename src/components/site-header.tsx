@@ -1,5 +1,18 @@
 import Link from "next/link";
 
 export function SiteHeader() {
-  return <header className="border-b border-line bg-paper"><div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:min-h-[76px] sm:px-8 lg:px-14"><Link href="/" aria-label="LISA 首頁" className="flex shrink-0 items-center gap-2"><span className="font-serif text-[1.75rem] tracking-[-.08em]">lisa<span className="text-clay">.</span></span><span className="hidden border-l border-line pl-2 text-[9px] leading-[1.4] tracking-[.12em] text-muted sm:block">EUROPEAN<br />FINDS</span></Link><nav aria-label="主要導覽" className="flex items-center gap-3 text-[10px] tracking-[.04em] sm:gap-7 sm:text-xs"><Link className="whitespace-nowrap transition hover:text-clay" href="/#collection">本期選品</Link><Link className="whitespace-nowrap transition hover:text-clay" href="/clearance">現貨出清</Link><Link className="hidden whitespace-nowrap transition hover:text-clay md:block" href="/about">關於 LISA</Link><Link className="whitespace-nowrap border border-ink px-2.5 py-2 transition hover:bg-ink hover:text-paper sm:px-4" href="/track">查詢訂單</Link></nav></div></header>;
+  return (
+    <header className="border-b border-line bg-paper">
+      <div className="mx-auto flex min-h-[68px] max-w-[1440px] items-center justify-between gap-4 px-5 sm:min-h-[76px] sm:px-8 lg:px-14">
+        <Link href="/" className="font-serif text-2xl tracking-[0.12em]" aria-label="LISA STORE 首頁">
+          LISA
+        </Link>
+        <nav aria-label="主要導覽" className="flex items-center gap-4 text-xs sm:gap-8 sm:text-sm">
+          <Link href="/#collection" className="transition-colors hover:text-clay">本期選物</Link>
+          <Link href="/about" className="transition-colors hover:text-clay">關於LISA</Link>
+          <Link href="/track" className="transition-colors hover:text-clay">訂單查詢</Link>
+        </nav>
+      </div>
+    </header>
+  );
 }

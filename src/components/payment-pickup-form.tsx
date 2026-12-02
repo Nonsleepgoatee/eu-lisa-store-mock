@@ -20,7 +20,7 @@ export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: str
   const [last5, setLast5] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [store711, setStore711] = useState("");
-  const [searchMode, setSearchMode] = useState<SearchMode>("id");
+  const [searchMode, setSearchMode] = useState<SearchMode>("area");
   const [query, setQuery] = useState("");
   const [cities, setCities] = useState<City[]>([]);
   const [city, setCity] = useState("");
@@ -155,9 +155,9 @@ export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: str
   if (locked) return <p className="mt-5 border border-olive/30 bg-olive/5 p-4 text-sm leading-6">此訂單目前不需要提交匯款資料。如有疑問，請透過 LINE 聯繫我們。</p>;
 
   const options: { value: SearchMode; label: string }[] = [
-    { value: "id", label: "依店號搜尋" },
     { value: "name", label: "依門市名稱搜尋" },
     { value: "area", label: "依縣市／行政區搜尋" },
+    { value: "id", label: "依店號搜尋" },
     { value: "manual", label: "手動輸入門市資料" },
   ];
 
@@ -200,6 +200,6 @@ export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: str
     <label className="text-xs sm:col-span-2">門市名稱與店號（必填；可手動輸入）<input required maxLength={250} value={store711} onChange={(event) => setStore711(event.target.value)} placeholder="例如：台北○○門市（店號 123456），台北市○○區○○路…" className={fieldClass} /><span className="mt-1 block text-[11px] text-muted">選擇搜尋結果會自動填入門市名稱、店號與地址；也可直接手動填寫。</span></label>
     {message && <p role="status" className={`text-sm leading-6 sm:col-span-2 ${isError ? "text-clay" : "text-olive"}`}>{message}</p>}
     <button disabled={busy} className="min-h-12 bg-ink px-5 text-xs tracking-[.13em] text-paper disabled:opacity-50 sm:col-span-2">{busy ? "送出中…" : submitted ? "更新匯款與取貨資料" : "送出匯款與取貨資料"}</button>
-    <p className="text-[11px] leading-5 text-muted sm:col-span-2">取貨人姓名及門市資料會於伺服器端以 AES-256-GCM 加密後儲存。</p>
+    <p className="text-[11px] leading-5 text-muted sm:col-span-2">取貨人姓名及門市資料會��伺服器端以 AES-256-GCM 加密後儲存。</p>
   </form>;
 }

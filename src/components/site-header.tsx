@@ -9,6 +9,7 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="主要導覽" className="flex items-center gap-4 text-xs sm:gap-8 sm:text-sm">
           <Link href="/#collection" className="transition-colors hover:text-clay">本期選物</Link>
+          <Link href="/clearance" className="transition-colors hover:text-clay">現貨出清</Link>
           <Link href="/about" className="transition-colors hover:text-clay">關於LISA</Link>
           <Link href="/track" className="transition-colors hover:text-clay">訂單查詢</Link>
         </nav>

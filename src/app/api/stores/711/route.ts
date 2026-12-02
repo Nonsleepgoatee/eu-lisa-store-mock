@@ -36,7 +36,7 @@ function parseStores(xml: string): Store[] {
     const y = Number(first("Y"));
     const x = Number(first("X"));
     return {
-      id: first("POIID").trim(),
+      id: String(first("POIID")).trim(),
       name: first("POIName").trim(),
       address: first("Address").trim(),
       latitude: Number.isFinite(y) && y !== 0 ? y / 1_000_000 : null,
@@ -92,9 +92,13 @@ export async function GET(request: Request) {
     }
 
     if (mode === "id") {
-      const id = (searchParams.get("q") ?? "").replace(/\D/g, "");
-      if (id.length < 1) return NextResponse.json({ stores: [] });
-      const xml = await emap({ commandid: "SearchStore", ID: id, StoreName: "", leftMenuChecked: "" });
+      const id = (searchParams.get("q") ?? "").trim();
+      if (!/^\d+$/.test(id)) return NextResponse.json({ stores: [] });
+
+      // The upstream legacy API can accept partial IDs. Wrap the value as a
+      // substring and also filter the parsed XML locally, so IDs remain strings
+      // and every returned POIID is a real contains-match (for example, "26").
+      const xml = await emap({ commandid: "SearchStore", ID: `%${id}%`, StoreName: "", leftMenuChecked: "" });
       const stores = parseStores(xml);
       const matches = stores.filter((store) => store.id.includes(id)).slice(0, 20);
       return NextResponse.json({ stores: matches });

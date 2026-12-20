@@ -1,3 +1,4 @@
+import { scheduleTestMail } from "@/lib/test-mail";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDenied, requireAdmin } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
@@ -18,6 +19,7 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const { data, error } = await admin.from("orders").update({ fulfillment_status: "ordered_eu", eu_tracking_number: tracking || null, active_tracking_source: tracking ? "eu" : "none", status_note: note || null }).in("id", ids).eq("fulfillment_status", "in_gathering_cart").select("id");
     if (error) throw error;
+    scheduleTestMail();
     return NextResponse.json({ updated: data?.length ?? 0 }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Gathering batch update failed:", error);

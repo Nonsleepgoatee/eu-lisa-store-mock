@@ -1,3 +1,4 @@
+import { scheduleTestMail } from "@/lib/test-mail";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptPII } from "@/lib/crypto";
@@ -48,6 +49,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     }).eq("id", lookup.data.id).select("id").single();
     if (result.error) throw result.error;
 
+    scheduleTestMail();
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Order confirmation submission failed:", error);

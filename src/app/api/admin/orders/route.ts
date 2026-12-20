@@ -1,3 +1,4 @@
+import { scheduleTestMail } from "@/lib/test-mail";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDenied, requireAdmin } from "@/lib/admin-auth";
@@ -149,5 +150,6 @@ export async function PATCH(request: Request) {
     const { error } = await admin.from("orders").update({ fulfillment_status: fulfillment, eu_tracking_number: eu || null, tw_711_tracking_number: tw || null, active_tracking_source: source, status_note: note || null }).eq("id", orderId);
     if (error) return NextResponse.json({ error: "更新配送狀態失敗。" }, { status: 500 });
   } else return NextResponse.json({ error: "不支援的操作。" }, { status: 400 });
+  scheduleTestMail();
   return NextResponse.json({ ok: true });
 }

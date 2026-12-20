@@ -1,3 +1,4 @@
+import { scheduleTestMail } from "@/lib/test-mail";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptPII } from "@/lib/crypto";
@@ -45,6 +46,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       payment_status: "last5_submitted",
     }).eq("id", lookup.data.id).select("id").single();
     if (update.error) throw update.error;
+    scheduleTestMail();
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Payment info submission failed:", error);

@@ -1,3 +1,4 @@
+import { scheduleTestMail } from "@/lib/test-mail";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -19,7 +20,12 @@ export async function POST(request: Request) {
   }
 
   if (!body || typeof body !== "object") return jsonError("請確認訂購資料。", 400);
-  const data = body as { line_name?: unknown; drop_id?: unknown; items?: unknown };
+  const data = body as { email?: unknown; email_confirmation?: unknown; marketing?: unknown; line_name?: unknown; drop_id?: unknown; items?: unknown };
+  const email = typeof data.email === "string" ? data.email.trim() : "";
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      typeof data.email_confirmation !== "string" || data.email_confirmation.trim() !== email) {
+    return jsonError("請確認兩次輸入的電子郵件正確且一致。", 400);
+  }
   const lineName = typeof data.line_name === "string" ? data.line_name.trim() : "";
   const dropId = typeof data.drop_id === "string" ? data.drop_id : "";
   if (lineName.length < 1 || lineName.length > 80) return jsonError("LINE 顯示名稱請填寫 1–80 個字元。", 400);
@@ -46,7 +52,8 @@ export async function POST(request: Request) {
 
   try {
     const supabase = createAdminClient();
-    const { data: result, error } = await supabase.rpc("create_store_order", {
+    const { data: result, error } = await supabase.rpc("create_test_email_order", {
+      p_email: email, p_opt_in: data.marketing === true,
       p_drop_id: dropId,
       p_line_name: lineName,
       p_items: Array.from(quantities, ([product_id, quantity]) => ({ product_id, quantity })),
@@ -61,6 +68,7 @@ export async function POST(request: Request) {
     }
     const orderCode = typeof result === "string" ? result : result?.order_code;
     if (typeof orderCode !== "string") return jsonError("目前無法建立訂單，請稍後再試。", 500);
+    scheduleTestMail();
     return NextResponse.json({ order_code: orderCode }, { status: 201 });
   } catch (error) {
     console.error("Order creation unavailable:", error);

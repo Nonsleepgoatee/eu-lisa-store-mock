@@ -1,3 +1,4 @@
+import directory from "@/lib/store-directory.json";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -93,14 +94,17 @@ export async function GET(request: Request) {
 
     if (mode === "id") {
       const id = (searchParams.get("q") ?? "").trim();
-      if (!/^\d+$/.test(id)) return NextResponse.json({ stores: [] });
+      if (!/^\d{3,6}$/.test(id)) return NextResponse.json({ stores: [] });
 
-      // The upstream legacy API can accept partial IDs. Wrap the value as a
-      // substring and also filter the parsed XML locally, so IDs remain strings
-      // and every returned POIID is a real contains-match (for example, "26").
-      const xml = await emap({ commandid: "SearchStore", ID: `%${id}%`, StoreName: "", leftMenuChecked: "" });
-      const stores = parseStores(xml);
-      const matches = stores.filter((store) => store.id.includes(id)).slice(0, 20);
+      if (id.length === 6) {
+        // PCSC accepts only literal six-digit IDs, including any leading zeros.
+        const xml = await emap({ commandid: "SearchStore", ID: id, StoreName: "", leftMenuChecked: "" });
+        if (!xml.includes("</iMapSDKOutput>")) throw new Error("Invalid store response");
+        return NextResponse.json({ stores: parseStores(xml).filter(store => store.id === id) });
+      }
+
+      const matches = directory.filter(store => store.id.includes(id));
+      matches.sort((a, b) => Number(b.id.startsWith(id)) - Number(a.id.startsWith(id)));
       return NextResponse.json({ stores: matches });
     }
 

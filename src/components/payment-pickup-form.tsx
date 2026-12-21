@@ -121,7 +121,7 @@ function PickupFields({ orderCode, initialStatus, onSaved }: { orderCode: string
     }
 
     const trimmedQuery = query.trim();
-    if ((searchMode === "id" || searchMode === "name") && !trimmedQuery) {
+    if ((searchMode === "id" && trimmedQuery.length < 3) || (searchMode === "name" && !trimmedQuery)) {
       setStoresLoading(false);
       return;
     }
@@ -139,15 +139,15 @@ function PickupFields({ orderCode, initialStatus, onSaved }: { orderCode: string
     }
 
     const controller = new AbortController();
+    setStoresLoading(true);
     const timer = window.setTimeout(() => {
-      setStoresLoading(true);
       getJson<{ stores: Store[] }>(`${storesUrl}?${params.toString()}`, controller.signal)
-        .then(({ stores: result }) => setStores(result))
+        .then(({ stores: result }) => { if (!controller.signal.aborted) setStores(result); })
         .catch((error: unknown) => {
           if (!controller.signal.aborted) setStoresError(error instanceof Error ? error.message : "門市資料暫時無法載入，請使用手動填寫。");
         })
         .finally(() => { if (!controller.signal.aborted) setStoresLoading(false); });
-    }, 350);
+    }, searchMode === "id" ? 100 : 350);
 
     return () => {
       window.clearTimeout(timer);
@@ -204,7 +204,7 @@ function PickupFields({ orderCode, initialStatus, onSaved }: { orderCode: string
         </label>)}
       </div>
 
-      {searchMode === "id" && <label className="text-xs">店號部分號碼<input inputMode="numeric" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="輸入店號的一部分" className={fieldClass} /></label>}
+      {searchMode === "id" && <label className="text-xs">門市店號（輸入 3 碼即顯示建議）<input inputMode="numeric" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value.normalize("NFKC").replace(/\D/g, "").slice(0, 6))} placeholder="請輸入 3 至 6 位數字" className={fieldClass} /></label>}
       {searchMode === "name" && <label className="text-xs">門市名稱<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="輸入門市名稱的一部分" className={fieldClass} /></label>}
       {searchMode === "area" && <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-xs">縣市／縣<input list="store-cities" value={cities.find((item) => item.id === city)?.name ?? ""} onChange={(event) => { const selected = cities.find((item) => item.name === event.target.value); setCity(selected?.id ?? ""); setRoad(""); }} placeholder="選擇縣市" className={fieldClass} /><datalist id="store-cities">{cities.map((item) => <option key={item.id} value={item.name} />)}</datalist></label>
@@ -212,10 +212,10 @@ function PickupFields({ orderCode, initialStatus, onSaved }: { orderCode: string
         <label className="text-xs">道路（選填）<select value={road} onChange={(event) => setRoad(event.target.value)} disabled={!town || roads.length === 0} className={fieldClass}><option value="">不限道路</option>{roads.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
       </div>}
       {locationError && searchMode === "area" && <p role="alert" className="text-xs text-clay">{locationError}</p>}
-      {searchMode !== "manual" && <div aria-live="polite" className="grid gap-2">
+      {searchMode !== "manual" && <div aria-live="polite" className="grid max-h-72 gap-2 overflow-y-auto">
         {storesLoading && <p className="text-xs text-muted">正在搜尋門市…</p>}
         {storesError && <p role="alert" className="text-xs text-clay">{storesError}</p>}
-        {!storesLoading && !storesError && stores.length === 0 && ((searchMode === "area" && city && town) || ((searchMode === "id" || searchMode === "name") && query.trim())) && <p className="text-xs text-muted">找不到符合的門市，請調整條件或手動填寫。</p>}
+        {!storesLoading && !storesError && stores.length === 0 && ((searchMode === "area" && city && town) || (searchMode === "id" && query.length >= 3) || (searchMode === "name" && query.trim())) && <p className="text-xs text-muted">找不到符合的門市，請調整條件或手動填寫。</p>}
         {stores.map((store) => <button key={store.id} type="button" onClick={() => chooseStore(store)} className="border border-line p-3 text-left transition hover:border-clay">
           <span className="block text-sm">{store.name} <span className="text-muted">（店號 {store.id}）</span></span>
           <span className="mt-1 block text-xs leading-5 text-muted">{store.address}</span>

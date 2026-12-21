@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 
 const fieldClass = "mt-2 min-h-12 w-full border border-line bg-transparent px-3 text-sm outline-none focus:border-clay";
 const storesUrl = "/api/stores/711";
@@ -12,11 +12,35 @@ type City = { id: string; name: string };
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal, cache: "no-store" });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error ?? "門市資料暫時無法載入，請使用手動填寫。");
+  if (!response.ok || result.ok !== true) throw new Error(result.error ?? "門市資料暫時無法載入，請使用手動填寫。");
   return result as T;
 }
 
 export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: string; initialStatus: string }) {
+  const [revision, setRevision] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  function onSaved() {
+    // Remount all fields and cancel any pending store searches.
+    setRevision(value => value + 1);
+    dialog.current?.showModal();
+  }
+
+  return <>
+    <PickupFields key={orderCode + ":" + revision} orderCode={orderCode}
+      initialStatus={revision && initialStatus === "pending_wire" ? "last5_submitted" : initialStatus}
+      onSaved={onSaved} />
+    <dialog ref={dialog} aria-labelledby="pickup-success" aria-describedby="pickup-next"
+      className="m-auto w-[min(90vw,24rem)] border border-line bg-paper p-7 text-center text-ink shadow-xl backdrop:bg-ink/50">
+      <p className="eyebrow text-olive">LISA · {orderCode}</p>
+      <h2 id="pickup-success" className="mt-4 text-xl font-medium">匯款與取貨資料已送出</h2>
+      <p id="pickup-next" className="mt-3 text-sm leading-6 text-muted">謝謝你！我們已收到資料，對帳後會更新訂單狀態。無須重複送出。</p>
+      <form method="dialog"><button className="mt-6 min-h-12 w-full bg-ink text-sm text-paper">我知道了</button></form>
+    </dialog>
+  </>;
+}
+
+function PickupFields({ orderCode, initialStatus, onSaved }: { orderCode: string; initialStatus: string; onSaved: () => void }) {
   const [last5, setLast5] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [store711, setStore711] = useState("");
@@ -34,7 +58,7 @@ export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: str
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+
   const [busy, setBusy] = useState(false);
   const submitted = initialStatus === "last5_submitted";
   const locked = ["confirmed", "refund_needed", "refunded"].includes(initialStatus);
@@ -138,7 +162,9 @@ export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: str
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setMessage(""); setIsError(false);
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true); setMessage("");
     try {
       const response = await fetch(`/api/orders/${encodeURIComponent(orderCode)}/confirm`, {
         method: "POST",
@@ -147,8 +173,8 @@ export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: str
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "資料送出失敗，請稍後再試。");
-      setMessage("資料已安全送出，感謝你！我們確認匯款後會更新訂單狀態。");
-    } catch (error) { setIsError(true); setMessage(error instanceof Error ? error.message : "資料送出失敗，請稍後再試。"); }
+      onSaved();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "資料送出失敗，請稍後再試。"); }
     finally { setBusy(false); }
   }
 
@@ -164,7 +190,7 @@ export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: str
   return <form onSubmit={submit} className="mt-5 grid gap-4 border border-line p-5 sm:grid-cols-2 sm:p-7">
     {submitted && <p className="border border-olive/30 bg-olive/5 p-3 text-sm leading-6 sm:col-span-2">我們已收到你先前提交的資料。如需更新，重新填寫並送出即可。</p>}
     <label className="text-xs">匯款帳號末五碼<input required inputMode="numeric" autoComplete="off" pattern="[0-9]{5}" maxLength={5} value={last5} onChange={(event) => setLast5(event.target.value)} className={fieldClass} /></label>
-    <label className="text-xs">7-ELEVEN 取貨人姓名<input required maxLength={100} autoComplete="name" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} className={fieldClass} /></label>
+    <label className="text-xs">7-ELEVEN 取貨人姓名<input required maxLength={100} autoComplete="off" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} className={fieldClass} /></label>
 
     <section className="grid gap-3 sm:col-span-2" aria-labelledby="store-search-title">
       <div>
@@ -198,8 +224,8 @@ export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: str
     </section>
 
     <label className="text-xs sm:col-span-2">門市名稱與店號（必填；可手動輸入）<input required maxLength={250} value={store711} onChange={(event) => setStore711(event.target.value)} placeholder="例如：台北○○門市（店號 123456），台北市○○區○○路…" className={fieldClass} /><span className="mt-1 block text-[11px] text-muted">選擇搜尋結果會自動填入門市名稱、店號與地址；也可直接手動填寫。</span></label>
-    {message && <p role="status" className={`text-sm leading-6 sm:col-span-2 ${isError ? "text-clay" : "text-olive"}`}>{message}</p>}
+    {message && <p role="alert" className="text-sm leading-6 text-clay sm:col-span-2">{message}</p>}
     <button disabled={busy} className="min-h-12 bg-ink px-5 text-xs tracking-[.13em] text-paper disabled:opacity-50 sm:col-span-2">{busy ? "送出中…" : submitted ? "更新匯款與取貨資料" : "送出匯款與取貨資料"}</button>
-    <p className="text-[11px] leading-5 text-muted sm:col-span-2">取貨人姓名及門市資料會��伺服器端以 AES-256-GCM 加密後儲存。</p>
+    <p className="text-[11px] leading-5 text-muted sm:col-span-2">取貨人姓名及門市資料會在伺服器端以 AES-256-GCM 加密後儲存。</p>
   </form>;
 }

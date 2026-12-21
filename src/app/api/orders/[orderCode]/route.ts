@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     const supabase = createAdminClient();
     // Explicit allow-list: encrypted pickup columns and customer identity are never selected.
     const { data: order, error } = await supabase.from("orders")
-      .select("id, order_code, total_twd, payment_status, fulfillment_status, active_tracking_source, eu_tracking_number, tw_711_tracking_number, status_note, created_at")
+      .select("id, order_code, shipping_twd, total_twd, payment_status, fulfillment_status, active_tracking_source, eu_tracking_number, tw_711_tracking_number, status_note, created_at")
       .eq("order_code", orderCode)
       .maybeSingle();
     if (error) throw error;
@@ -46,7 +46,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     return NextResponse.json({
       order: {
         order_code: order.order_code,
-        total_twd: order.total_twd,
+        total_twd: order.total_twd, shipping_twd: order.shipping_twd,
         payment_status: order.payment_status,
         fulfillment_status: order.fulfillment_status,
         active_tracking_source: order.active_tracking_source,

@@ -6,7 +6,7 @@ import { PaymentPickupForm } from "@/components/payment-pickup-form";
 
 type Order = {
   order_code: string;
-  total_twd: number;
+  total_twd: number; shipping_twd: number;
   payment_status: string;
   fulfillment_status: string;
   active_tracking_source: "none" | "eu" | "tw_711";
@@ -99,7 +99,7 @@ export function TrackOrder({ initialOrderCode = "" }: { initialOrderCode?: strin
               </div><p className="shrink-0">{money(Math.round(item.quantity * item.unit_price_twd))}</p>
             </div>)}
           </div>
-          <p className="flex justify-between pt-4 text-sm"><span>訂單總額</span><strong className="font-medium">{money(lookup.order.total_twd)}</strong></p>
+          <p className="flex justify-between pt-4 text-sm"><span>訂單總額（含運費 {money(lookup.order.shipping_twd)}）</span><strong className="font-medium">{money(lookup.order.total_twd)}</strong></p>
         </section>
 
         {activeTracking?.number && <section className="mt-5 border border-line bg-white/30 p-5 sm:p-6"><p className="eyebrow text-olive">ACTIVE TRACKING</p><h3 className="mt-2 text-sm">{activeTracking.label}</h3><p className="mt-2 break-all font-mono text-sm">{activeTracking.number}</p></section>}

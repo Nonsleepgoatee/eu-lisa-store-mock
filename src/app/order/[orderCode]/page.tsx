@@ -12,7 +12,7 @@ export default async function OrderPage({ params }: PageProps) {
   try {
     const supabase = createAdminClient();
     const { data: order, error } = await supabase.from("orders")
-      .select("id, order_code, total_twd, payment_status, created_at")
+      .select("id, order_code, shipping_twd, total_twd, payment_status, created_at")
       .eq("order_code", orderCode).maybeSingle();
     if (error) throw error;
     if (!order) notFound();

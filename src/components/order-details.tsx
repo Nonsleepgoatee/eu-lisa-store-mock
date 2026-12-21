@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { PaymentPickupForm } from "@/components/payment-pickup-form";
 
-type Order = { order_code: string; total_twd: number; payment_status: string; created_at: string };
+type Order = { order_code: string; total_twd: number; shipping_twd: number; payment_status: string; created_at: string };
 type Item = { product_id: string; quantity: number; unit_price_twd: number; name: string; unit_label: string };
 const money = (amount: number) => `NT$ ${new Intl.NumberFormat("zh-TW").format(amount)}`;
 
@@ -38,7 +38,9 @@ export function OrderDetails({ order, items, bank }: { order: Order; items: Item
             <p className="shrink-0">{money(Math.round(item.quantity * item.unit_price_twd))}</p>
           </div>)}
         </div>
-        <div className="flex justify-between py-4 text-sm"><span>商品合計</span><strong className="font-medium">{money(order.total_twd)}</strong></div>
+        <div className="flex justify-between py-4 text-sm"><span>商品合計</span><strong className="font-medium">{money(order.total_twd - order.shipping_twd)}</strong></div>
+        <div className="flex justify-between pb-4 text-sm"><span>7-ELEVEN 運費</span><span>{money(order.shipping_twd)}</span></div>
+        <div className="flex justify-between border-t border-line pt-4"><span>訂單總額</span><strong>{money(order.total_twd)}</strong></div>
       </section>
 
       <section className="mt-8 border border-line p-5 sm:p-7">

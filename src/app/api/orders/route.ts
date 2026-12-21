@@ -52,7 +52,7 @@ export async function POST(request: Request) {
 
   try {
     const supabase = createAdminClient();
-    const { data: result, error } = await supabase.rpc("create_test_email_order", {
+    const { data: result, error } = await supabase.rpc("create_shipped_email_order", {
       p_email: email, p_opt_in: data.marketing === true,
       p_drop_id: dropId,
       p_line_name: lineName,

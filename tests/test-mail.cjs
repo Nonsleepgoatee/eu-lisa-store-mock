@@ -9,7 +9,7 @@ test('test mail stays queued without a single test address, retries safely and o
   const requests=[], updates=[];
   const db = {
     from(){return this},select(){return this},is(){return this},order(){return this},eq(){return this},
-    limit(){return {data:[{event:'confirmed',order_code:'TEST',attempts:0,id:'one'}]}},
+    limit(){return this},overrideTypes(){return {data:[{event:'confirmed',order_code:'TEST',attempts:0,id:'one',order_contacts:{orders:{total_twd:260,shipping_twd:60,drops:{fulfillment_mode:'local'},order_items:[{quantity:2,unit_price_twd:100,products:{name:'<test>'}}]}}}]}},
     update(values){updates.push(values);return this}
   };
   const mod={};
@@ -30,5 +30,7 @@ test('test mail stays queued without a single test address, retries safely and o
   assert.equal(requests[0].headers['Idempotency-Key'],requests[1].headers['Idempotency-Key']);
   const payload=JSON.parse(requests[1].body);
   assert.deepEqual(payload.to,['test@example.com']);
+  assert.ok(payload.html.includes('&lt;test&gt;') && !payload.html.includes('歐洲採購'));
+  for(const n of [200,60,260]) assert.ok(payload.html.includes('NT$ '+n));
   assert.match(payload.subject,/^\[TEST\].*已確認收款/);
 });

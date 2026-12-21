@@ -24,23 +24,56 @@ export function testConfig() {
   return { key, to };
 }
 
-export function preview(event: string, code: string) {
-  const title = copy[event] ?? "訂單進度更新";
-  return {
-    subject: "[TEST] LISA | " + title,
-    text: ["LISA · 測試通知，請勿實際匯款", "", "訂單編號 " + code, title,
-      "", "請在 LISA 網站的「訂單查詢」查看最新進度。如有疑問，請透過 LINE 聯繫我們。"].join("\n")
-  };
-}
+type Receipt = {
+  total_twd: number; shipping_twd: number;
+  drops: { fulfillment_mode: string };
+  order_items: {quantity: number; unit_price_twd: number; products: {name: string; poster_url: string | null} | null}[];
+};
+export type MailRow = {id:string;event:string;order_code:string;attempts:number;accepted_at:string|null;last_error:string|null;order_contacts:{orders:Receipt}};
+export const mailFields = "id,event,order_code,attempts,accepted_at,last_error,order_contacts(orders(total_twd,shipping_twd,drops(fulfillment_mode),order_items(quantity,unit_price_twd,products(name,poster_url))))";
 
+const esc = (s: string) => s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const money = (n:number) => "NT$ " + n.toLocaleString("zh-TW");
+export function preview(event: string, code: string, order: Receipt) {
+  const title = copy[event] ?? "訂單進度更新";
+  const local = order.drops.fulfillment_mode === "local";
+  const steps = local ? ["訂單成立","確認付款","台灣備貨","超商出貨"] : ["訂單成立","確認付款","歐洲採購","國際運送","抵達台灣","超商出貨"];
+  const index = ({created:0,pending_wire:0,last5_submitted:0,confirmed:1,ordered_eu:2,
+    in_transit_eu_tw:3,arrived_tw:local?2:4,shipped_711:steps.length-1} as Record<string,number>)[event];
+  const url = "https://" + (process.env.VERCEL_URL || "eu-lisa-store-mock-git-test-order-email-wil-n-liz.vercel.app") + "/track?order=" + encodeURIComponent(code);
+  const rows = order.order_items.map(i=>{
+    const src = i.products?.poster_url;
+    const image = src && /^https:\/\/images\.unsplash\.com\//.test(src) ? `<img src="${esc(src)}" width="56" height="64" alt="" style="display:block;object-fit:cover;border-radius:4px">` : "";
+    const name = i.products?.name || "商品";
+    return {text:name+" × "+i.quantity+" · "+money(i.unit_price_twd*i.quantity),
+      html:`<tr><td width="66" style="padding:10px 0">${image}</td><td>${esc(name)}<br><small>${i.quantity} × ${money(i.unit_price_twd)}</small></td><td align="right">${money(i.quantity*i.unit_price_twd)}</td></tr>`};
+  });
+  const costs = [["商品合計",money(order.total_twd-order.shipping_twd)],["7-ELEVEN 運費",money(order.shipping_twd)],["訂單總額",money(order.total_twd)]];
+  const note = event==="created" ? "測試時請在訂單頁填寫模擬匯款末五碼與取貨門市，無需實際轉帳。" : "如需協助，請透過 LINE 提供訂單編號。";
+  const text = ["LISA · 測試通知，請勿實際匯款",code,title,note,...rows.map(r=>r.text),...costs.map(c=>c.join(" ")),url].join("\n");
+  const html = `<!doctype html><html lang="zh-Hant"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;background:#efece4;color:#302e26;font:14px/1.65 Arial,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:18px 8px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fffdf8">
+<tr><td align="center" bgcolor="#354638" style="padding:24px;color:#fffaf0"><div style="font:40px Georgia,serif;letter-spacing:9px">LISA</div><small style="letter-spacing:3px">EUROPEAN FINDS</small></td></tr>
+<tr><td style="padding:24px"><div style="color:#94482f;font-size:12px;letter-spacing:1px">TEST · 測試通知，請勿實際匯款</div>
+<h1 style="font-size:21px;line-height:1.45;margin:10px 0">${esc(title)}</h1>${note}
+${index===undefined?"":`<p style="background:#f2efe6;padding:12px;color:#48533c;font-size:12px">${steps.map((label,i)=>i===index?"<b>● "+label+"</b>":label).join("　›　")}</p>`}
+<p style="border-bottom:1px solid #ded9cc;padding-bottom:10px">${local?"台灣現貨":"歐洲選品"} · ${esc(code)}</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${rows.map(r=>r.html).join("")}
+${costs.map(([k,v],i)=>`<tr style="font-weight:${i===2?"bold":"normal"}"><td colspan="2" style="border-top:1px solid #eae4d8;padding:9px 0">${k}</td><td align="right" style="white-space:nowrap;border-top:1px solid #eae4d8">${v}</td></tr>`).join("")}</table>
+<p style="text-align:center;margin:24px 0 0"><a href="${esc(url)}" style="display:inline-block;background:#354638;color:white;text-decoration:none;padding:13px 32px">查看訂單進度 →</a></p>
+</td></tr><tr><td align="center" style="padding:18px;color:#756952;font:italic 15px Georgia,serif">A little Europe, gathered for you.</td></tr></table></td></tr></table></body></html>`;
+  return {subject:"[TEST] LISA | "+title,text,html};
+}
 // No customer address is fetched or accepted by the sender.
 export async function flushTestMail() {
   const config = testConfig();
   if (!config) return;
   const db = createAdminClient();
   const {data, error} = await db.from("test_mail_events")
-    .select("id,event,order_code,attempts").is("accepted_at", null)
-    .order("created_at").limit(10);
+    .select(mailFields).is("accepted_at", null)
+    .order("created_at").limit(10).overrideTypes<MailRow[], {merge:false}>();
   if (error) throw new Error("Cannot read test queue");
   for (const row of data) {
     let failure = "";
@@ -50,7 +83,7 @@ export async function flushTestMail() {
         headers: { Authorization: "Bearer " + config.key, "Content-Type": "application/json",
           "Idempotency-Key": "lisa-test/" + row.id },
         body: JSON.stringify({from: "LISA <onboarding@resend.dev>", to: [config.to],
-          ...preview(row.event, row.order_code)})
+          ...preview(row.event, row.order_code, row.order_contacts.orders)})
       });
       if (!response.ok) failure = "Resend HTTP " + response.status;
     } catch { failure = "Network error"; }

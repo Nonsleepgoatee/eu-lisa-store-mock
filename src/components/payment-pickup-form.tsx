@@ -12,7 +12,7 @@ type City = { id: string; name: string };
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal, cache: "no-store" });
   const result = await response.json();
-  if (!response.ok || result.ok !== true) throw new Error(result.error ?? "門市資料暫時無法載入，請使用手動填寫。");
+  if (!response.ok) throw new Error(result.error ?? "門市資料暫時無法載入，請使用手動填寫。");
   return result as T;
 }
 
@@ -172,7 +172,7 @@ function PickupFields({ orderCode, initialStatus, onSaved }: { orderCode: string
         body: JSON.stringify({ payment_last5: last5, recipient_name: recipientName, store_711: store711 }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "資料送出失敗，請稍後再試。");
+      if (!response.ok || result.ok !== true) throw new Error(result.error ?? "資料送出失敗，請稍後再試。");
       onSaved();
     } catch (error) { setMessage(error instanceof Error ? error.message : "資料送出失敗，請稍後再試。"); }
     finally { setBusy(false); }

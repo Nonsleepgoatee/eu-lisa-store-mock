@@ -1,7 +1,7 @@
 export const collections = [
-  {id:"new", title:"New collection"},
-  {id:"classic", title:"Classic"},
-  {id:"explore", title:"Exploring more collection"},
+  {id:"new", title:"新品系列"},
+  {id:"classic", title:"經典系列"},
+  {id:"explore", title:"更多商品"},
 ] as const;
 
 export type Gallery = { poster_url:string|null; image_urls:string[]; collection_label:string };

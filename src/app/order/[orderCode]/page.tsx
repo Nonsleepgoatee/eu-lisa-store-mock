@@ -38,6 +38,6 @@ export default async function OrderPage({ params }: PageProps) {
   } catch (error) {
     if (error && typeof error === "object" && "digest" in error) throw error;
     console.error("Order page data load failed:", error);
-    return <main className="mx-auto min-h-[65vh] max-w-xl px-5 py-16"><p className="eyebrow text-clay">LISA / ORDER</p><h1 className="mt-3 font-serif text-3xl">訂單暫時無法載入</h1><p className="mt-3 text-sm leading-6 text-muted">請稍後重新整理，或透過 LINE 聯繫我們。</p></main>;
+    return <main className="mx-auto min-h-[65vh] max-w-xl px-5 py-16"><p className="eyebrow text-clay">Hygge / ORDER</p><h1 className="mt-3 font-serif text-3xl">訂單暫時無法載入</h1><p className="mt-3 text-sm leading-6 text-muted">請稍後重新整理，或透過 LINE 聯繫我們。</p></main>;
   }
 }

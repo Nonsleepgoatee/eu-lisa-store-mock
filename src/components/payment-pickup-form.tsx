@@ -32,7 +32,7 @@ export function PaymentPickupForm({ orderCode, initialStatus }: { orderCode: str
       onSaved={onSaved} />
     <dialog ref={dialog} aria-labelledby="pickup-success" aria-describedby="pickup-next"
       className="m-auto w-[min(90vw,24rem)] border border-line bg-paper p-7 text-center text-ink shadow-xl backdrop:bg-ink/50">
-      <p className="eyebrow text-olive">LISA · {orderCode}</p>
+      <p className="eyebrow text-olive">Hygge · {orderCode}</p>
       <h2 id="pickup-success" className="mt-4 text-xl font-medium">匯款與取貨資料已送出</h2>
       <p id="pickup-next" className="mt-3 text-sm leading-6 text-muted">謝謝你！我們已收到資料，對帳後會更新訂單狀態。無須重複送出。</p>
       <form method="dialog"><button className="mt-6 min-h-12 w-full bg-ink text-sm text-paper">我知道了</button></form>

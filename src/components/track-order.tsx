@@ -65,7 +65,7 @@ export function TrackOrder({ initialOrderCode = "" }: { initialOrderCode?: strin
 
   return (
     <main className="mx-auto min-h-[70vh] max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
-      <p className="eyebrow text-olive">LISA / ORDER TRACKING</p>
+      <p className="eyebrow text-olive">Hygge / ORDER TRACKING</p>
       <h1 className="mt-3 font-serif text-4xl sm:text-5xl">訂單查詢</h1>
       <p className="mt-3 max-w-xl text-sm leading-6 text-muted">輸入你的單一訂單編號，即可查看付款與配送進度。</p>
       <form onSubmit={submitLookup} className="mt-7 flex flex-col gap-3 border border-line bg-white/30 p-4 sm:flex-row sm:p-5">

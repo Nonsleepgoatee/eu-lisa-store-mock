@@ -43,19 +43,19 @@ export function preview(event: string, code: string, order: Receipt) {
   const url = "https://" + (process.env.VERCEL_URL || "eu-lisa-store-mock-git-test-order-email-wil-n-liz.vercel.app") + "/track?order=" + encodeURIComponent(code);
   const rows = order.order_items.map(i=>{
     const src = i.products?.poster_url;
-    const image = src && /^https:\/\/images\.unsplash\.com\//.test(src) ? `<img src="${esc(src)}" width="56" height="64" alt="" style="display:block;object-fit:cover;border-radius:4px">` : "";
+    const image = src && (src.startsWith(process.env.NEXT_PUBLIC_SUPABASE_URL + "/storage/v1/object/public/product-posters/") || /^https:\/\/images\.unsplash\.com\//.test(src)) ? `<img src="${esc(src)}" width="56" height="64" alt="" style="display:block;object-fit:cover;border-radius:4px">` : "";
     const name = i.products?.name || "商品";
     return {text:name+" × "+i.quantity+" · "+money(i.unit_price_twd*i.quantity),
       html:`<tr><td width="66" style="padding:10px 0">${image}</td><td>${esc(name)}<br><small>${i.quantity} × ${money(i.unit_price_twd)}</small></td><td align="right">${money(i.quantity*i.unit_price_twd)}</td></tr>`};
   });
   const costs = [["商品合計",money(order.total_twd-order.shipping_twd)],["7-ELEVEN 運費",money(order.shipping_twd)],["訂單總額",money(order.total_twd)]];
   const note = event==="created" ? "測試時請在訂單頁填寫模擬匯款末五碼與取貨門市，無需實際轉帳。" : "如需協助，請透過 LINE 提供訂單編號。";
-  const text = ["LISA · 測試通知，請勿實際匯款",code,title,note,...rows.map(r=>r.text),...costs.map(c=>c.join(" ")),url].join("\n");
+  const text = ["Hygge · 測試通知，請勿實際匯款",code,title,note,...rows.map(r=>r.text),...costs.map(c=>c.join(" ")),url].join("\n");
   const html = `<!doctype html><html lang="zh-Hant"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;background:#efece4;color:#302e26;font:14px/1.65 Arial,sans-serif">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:18px 8px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fffdf8">
-<tr><td align="center" bgcolor="#354638" style="padding:24px;color:#fffaf0"><div style="font:40px Georgia,serif;letter-spacing:9px">LISA</div><small style="letter-spacing:3px">EUROPEAN FINDS</small></td></tr>
+<tr><td align="center" bgcolor="#354638" style="padding:24px;color:#fffaf0"><div style="font:40px Georgia,serif;letter-spacing:9px">Hygge</div><small style="letter-spacing:3px">EUROPEAN FINDS</small></td></tr>
 <tr><td style="padding:24px"><div style="color:#94482f;font-size:12px;letter-spacing:1px">TEST · 測試通知，請勿實際匯款</div>
 <h1 style="font-size:21px;line-height:1.45;margin:10px 0">${esc(title)}</h1>${note}
 ${index===undefined?"":`<p style="background:#f2efe6;padding:12px;color:#48533c;font-size:12px">${steps.map((label,i)=>i===index?"<b>● "+label+"</b>":label).join("　›　")}</p>`}
@@ -64,7 +64,7 @@ ${index===undefined?"":`<p style="background:#f2efe6;padding:12px;color:#48533c;
 ${costs.map(([k,v],i)=>`<tr style="font-weight:${i===2?"bold":"normal"}"><td colspan="2" style="border-top:1px solid #eae4d8;padding:9px 0">${k}</td><td align="right" style="white-space:nowrap;border-top:1px solid #eae4d8">${v}</td></tr>`).join("")}</table>
 <p style="text-align:center;margin:24px 0 0"><a href="${esc(url)}" style="display:inline-block;background:#354638;color:white;text-decoration:none;padding:13px 32px">查看訂單進度 →</a></p>
 </td></tr><tr><td align="center" style="padding:18px;color:#756952;font:italic 15px Georgia,serif">A little Europe, gathered for you.</td></tr></table></td></tr></table></body></html>`;
-  return {subject:"[TEST] LISA | "+title,text,html};
+  return {subject:"[TEST] Hygge | "+title,text,html};
 }
 // No customer address is fetched or accepted by the sender.
 export async function flushTestMail() {
@@ -81,8 +81,8 @@ export async function flushTestMail() {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST", signal: AbortSignal.timeout(5000),
         headers: { Authorization: "Bearer " + config.key, "Content-Type": "application/json",
-          "Idempotency-Key": "lisa-test/" + row.id },
-        body: JSON.stringify({from: "LISA <onboarding@resend.dev>", to: [config.to],
+          "Idempotency-Key": "hygge-test/" + row.id },
+        body: JSON.stringify({from: "Hygge <onboarding@resend.dev>", to: [config.to],
           ...preview(row.event, row.order_code, row.order_contacts.orders)})
       });
       if (!response.ok) failure = "Resend HTTP " + response.status;

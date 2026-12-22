@@ -14,7 +14,7 @@ export async function GET() {
     if (error) throw error;
     const drops = data ?? [];
     const ids = drops.map((drop) => drop.id);
-    const { data: products, error: productsError } = ids.length ? await admin.from("products").select("id, drop_id, name, description, poster_url, price_twd, unit_label, unit_step, is_available").in("drop_id", ids).order("created_at", { ascending: true }) : { data: [], error: null };
+    const { data: products, error: productsError } = ids.length ? await admin.from("products").select("id, drop_id, name, description, poster_url, collection_label, image_urls, price_twd, unit_label, unit_step, is_available").in("drop_id", ids).order("created_at", { ascending: true }) : { data: [], error: null };
     if (productsError) throw productsError;
     return NextResponse.json({ drops, products }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

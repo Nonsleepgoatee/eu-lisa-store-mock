@@ -3,7 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LISA — European finds, gathered with care",
+  title: "Hygge — European finds, gathered with care",
   description:
     "A small edit of thoughtful European finds, brought home for you.",
 };

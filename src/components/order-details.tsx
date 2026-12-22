@@ -20,7 +20,7 @@ export function OrderDetails({ order, items, bank }: { order: Order; items: Item
 
   return (
     <main className="mx-auto min-h-[70vh] max-w-3xl px-5 py-10 sm:px-8 sm:py-16">
-      <p className="eyebrow text-olive">LISA / ORDER CONFIRMATION</p>
+      <p className="eyebrow text-olive">Hygge / ORDER CONFIRMATION</p>
       <div className="mt-4 border border-line bg-white/30 p-5 sm:p-8">
         <p className="text-xs tracking-wide text-muted">你的訂單編號</p>
         <div className="mt-2 flex flex-wrap items-center gap-3">

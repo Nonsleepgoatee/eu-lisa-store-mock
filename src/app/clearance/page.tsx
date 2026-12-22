@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export default async function ClearancePage() {
-  let drop: { id: string; title: string; fulfillment_mode: "local"; products: { id: string; name: string; description: string; poster_url: string | null; price_twd: number; unit_label: string; unit_step: number }[] } | null = null;
+  let drop: { id: string; title: string; fulfillment_mode: "local"; products: { id: string; name: string; description: string; collection_label:string; image_urls:string[]; poster_url: string | null; price_twd: number; unit_label: string; unit_step: number }[] } | null = null;
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     try {
       const supabase = await createClient();
@@ -12,7 +12,7 @@ export default async function ClearancePage() {
       if (error) throw error;
       const activeDrop = drops?.[0];
       if (activeDrop) {
-        const { data: products, error: productError } = await supabase.from("products").select("id, name, description, poster_url, price_twd, unit_label, unit_step").eq("drop_id", activeDrop.id).eq("is_available", true).order("created_at", { ascending: true });
+        const { data: products, error: productError } = await supabase.from("products").select("id, name, description, poster_url, collection_label, image_urls, price_twd, unit_label, unit_step").eq("drop_id", activeDrop.id).eq("is_available", true).order("created_at", { ascending: true });
         if (productError) throw productError;
         drop = { id: activeDrop.id, title: activeDrop.title, fulfillment_mode: "local", products: (products ?? []).map((product) => ({ ...product, unit_step: Number(product.unit_step) })) };
       }

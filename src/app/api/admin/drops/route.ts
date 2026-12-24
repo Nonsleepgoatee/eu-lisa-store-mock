@@ -10,11 +10,11 @@ export async function GET() {
   if (isDenied(auth)) return auth.response;
   try {
     const admin = createAdminClient();
-    const { data, error } = await admin.from("drops").select("id, title, status, created_at").order("created_at", { ascending: false }).limit(100);
+    const { data, error } = await admin.from("drops").select("id, title, status, fulfillment_mode, created_at").order("created_at", { ascending: false }).limit(100);
     if (error) throw error;
     const drops = data ?? [];
     const ids = drops.map((drop) => drop.id);
-    const { data: products, error: productsError } = ids.length ? await admin.from("products").select("id, drop_id, name, description, poster_url, collection_label, image_urls, price_twd, unit_label, unit_step, is_available").in("drop_id", ids).order("created_at", { ascending: true }) : { data: [], error: null };
+    const { data: products, error: productsError } = ids.length ? await admin.from("products").select("id, drop_id, supplier_id, supplier_url, supplier_tags, name, description, poster_url, collection_label, image_urls, price_twd, unit_label, unit_step, is_available").in("drop_id", ids).order("created_at", { ascending: true }) : { data: [], error: null };
     if (productsError) throw productsError;
     return NextResponse.json({ drops, products }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -42,7 +42,9 @@ export async function POST(request: Request) {
     const status = body.status;
     if (!/^[0-9a-f-]{36}$/i.test(id) || !["open", "closed", "ordering", "shipped"].includes(String(status))) return NextResponse.json({ error: "選品檔狀態或 ID 無效。" }, { status: 400 });
     if (status === "open") {
-      const closeOthers = await admin.from("drops").update({ status: "closed" }).eq("status", "open").neq("id", id);
+      const {data: target} = await admin.from("drops").select("fulfillment_mode").eq("id",id).single();
+      if (!target) return NextResponse.json({error:"找不到選品檔。"},{status:404});
+      const closeOthers = await admin.from("drops").update({ status: "closed" }).eq("status", "open").eq("fulfillment_mode",target.fulfillment_mode).neq("id", id);
       if (closeOthers.error) return NextResponse.json({ error: "無法切換開放中的選品檔。" }, { status: 500 });
     }
     const result = await admin.from("drops").update({ status }).eq("id", id).select("id, status").single();

@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Hygge 選品車",
+  "version": "1.0.0",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "cart.html"
+  }
+}
